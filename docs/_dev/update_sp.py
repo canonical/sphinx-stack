@@ -248,6 +248,7 @@ def query_api(url):
     logging.debug(f"Querying {url}")
     try:
         r = requests.get(url, timeout=TIMEOUT)
+        r.raise_for_status()
         return r
     except RequestException as e:
         raise RuntimeError(f"Failed query_api(): {url}") from e
@@ -258,9 +259,10 @@ def download_file(url, output_path):
     """Download a file to a specified path"""
     logging.debug(f"Downloading {os.path.basename(output_path)}")
     try:
+        content = query_api(url).content
         os.makedirs(os.path.dirname(output_path), exist_ok=True)
         with open(output_path, "wb") as file:
-            file.write(query_api(url).content)
+            file.write(content)
     except Exception as e:
         logging.debug(e)
         raise RuntimeError(f"Failed download_file(): {url}") from e

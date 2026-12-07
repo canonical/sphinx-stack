@@ -1,5 +1,13 @@
 # sphinx-stack changelog
 
+## Unreleased
+
+* Prevent failed Sphinx Stack downloads from creating or overwriting staged files
+
+### Changed
+
+* `docs/_dev/update_sp.py` [#660](https://github.com/canonical/sphinx-stack/pull/660)
+
 ## 3.0
 
 * Make removed URL check redirect-aware and add support for reusable workflow contexts
