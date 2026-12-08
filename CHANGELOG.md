@@ -1,5 +1,14 @@
 # sphinx-stack changelog
 
+## Unreleased
+
+* Fix the Vale accept list not being restored after failed lint runs
+* Fix Vale configuration not being re-fetched when `_dev/styles` is incomplete
+
+### Changed
+
+* `docs/Makefile` [#664](https://github.com/canonical/sphinx-stack/pull/664)
+
 ## 3.0
 
 * Make removed URL check redirect-aware and add support for reusable workflow contexts
