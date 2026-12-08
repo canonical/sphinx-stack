@@ -103,7 +103,6 @@ clean-doc:
 
 linkcheck: install
 	. $(DOCS_VENV) ; $(SPHINX_BUILD) -b linkcheck -q "$(DOCS_SOURCEDIR)" "$(DOCS_BUILDDIR)" $(SPHINX_OPTS) || { [ $$? -eq 1 ] && ! grep --color -F "[broken]" "$(DOCS_BUILDDIR)/output.txt"; }
-	exit 0
 
 pa11y: pa11y-install html
 	find $(DOCS_BUILDDIR) -name *.html -print0 | xargs -n 1 -0 $(PA11Y_CMD)
@@ -164,7 +163,7 @@ pdf-prep: install
 
 pdf-prep-force:
 	apt-get update
-	apt-get install --no-install-recommends -y $(DOCS_PDFPACKAGES) \
+	apt-get install --no-install-recommends -y $(DOCS_PDFPACKAGES)
 
 pdf: pdf-prep
 	@. $(DOCS_VENV); $(SPHINX_BUILD) -M latexpdf "$(DOCS_SOURCEDIR)" "$(DOCS_BUILDDIR)" $(SPHINX_OPTS)
@@ -177,7 +176,7 @@ pdf: pdf-prep
 	@echo
 
 update: install
-	@. $(DOCS_VENV); _dev/update_sp.py
+	@. $(DOCS_VENV); $(DEV_DIR)/update_sp.py
 
 # Catch-all target: route all unknown targets to Sphinx using the new
 # "make mode" option.  $(O) is meant as a shortcut for $(SPHINX_OPTS).
