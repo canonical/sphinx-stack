@@ -3,10 +3,12 @@
 ## Unreleased
 
 * Prevent failed Sphinx Stack downloads from creating or overwriting staged files
+* Run documentation checks on the `ubuntu-latest` runner
 
 ### Changed
 
 * `docs/_dev/update_sp.py` [#660](https://github.com/canonical/sphinx-stack/pull/660)
+* `.github/workflows/automatic-doc-checks.yml` [#668](https://github.com/canonical/sphinx-stack/pull/668)
 
 ## 3.0
 
