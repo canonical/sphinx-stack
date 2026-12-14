@@ -3,10 +3,12 @@
 ## Unreleased
 
 * Prevent failed Sphinx Stack downloads from creating or overwriting staged files
+* Build on Read the Docs with Ubuntu 24.04 and Python 3.13
 
 ### Changed
 
 * `docs/_dev/update_sp.py` [#660](https://github.com/canonical/sphinx-stack/pull/660)
+* `.readthedocs.yaml` [#667](https://github.com/canonical/sphinx-stack/pull/667)
 
 ## 3.0
 
