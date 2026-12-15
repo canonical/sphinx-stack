@@ -58,8 +58,11 @@ full-help: $(DOCS_VENVDIR)
 $(DOCS_VENVDIR):
 	@echo "... setting up virtualenv"
 	python3 -m venv $(DOCS_VENVDIR) || { echo "You must install python3-venv before you can build the documentation."; exit 1; }
+	. $(DOCS_VENV); pip install --require-virtualenv --upgrade uv
+	. $(DOCS_VENV); uv export --frozen --no-hashes --no-emit-project \
+	    --output-file $(DOCS_VENVDIR)/requirements.lock.txt
 	. $(DOCS_VENV); pip install $(PIPOPTS) --require-virtualenv \
-	    --upgrade -r requirements.txt \
+	    --upgrade -r $(DOCS_VENVDIR)/requirements.lock.txt \
             --log $(DOCS_VENVDIR)/pip_install.log
 	@test ! -f $(DOCS_VENVDIR)/pip_list.txt || \
             mv $(DOCS_VENVDIR)/pip_list.txt $(DOCS_VENVDIR)/pip_list.txt.bak
@@ -103,7 +106,7 @@ clean-doc:
 	rm -rf $(DEV_DIR)/.doctrees
 
 linkcheck: install
-	. $(DOCS_VENV) ; $(SPHINX_BUILD) -b linkcheck -q "$(DOCS_SOURCEDIR)" "$(DOCS_BUILDDIR)" $(SPHINX_OPTS) || { [ $$? -eq 1 ] && ! grep --color -F "[broken]" "$(DOCS_BUILDDIR)/output.txt"; }
+	. $(DOCS_VENV) ; $(SPHINX_BUILD) -b linkcheck -q "$(DOCS_SOURCEDIR)" "$(DOCS_BUILDDIR)" $(SPHINX_OPTS) || { grep --color -F "[broken]" "$(DOCS_BUILDDIR)/output.txt"; exit 1; }
 	exit 0
 
 pa11y: pa11y-install html
