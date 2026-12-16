@@ -252,3 +252,37 @@ rst_prolog = """
 # intersphinx_mapping = {
 #     "snap": ("https://snapcraft.io/docs/", None),
 # }
+
+#############################
+# Remote fetch timeouts     #
+#############################
+
+# Sphinx downloads remote images for the PDF build without a timeout, so a
+# stalled connection can hang until the Read the Docs build limit kills the
+# build. Apply a default (connect, read) timeout to requests calls without
+# an explicit one, using only the public requests API. Explicit timeouts
+# (including timeout=None) are preserved.
+# Workaround for https://github.com/sphinx-doc/sphinx/issues/14963 - remove this block when fixed upstream.
+# Note: this block is not synced downstream automatically (update_sp.py only
+# syncs docs/_dev); copies in downstream conf.py files must be removed manually.
+import functools
+
+import requests
+
+if not getattr(requests.Session.request, "_docs_timeout", False):
+    _orig_request = requests.Session.request
+
+    @functools.wraps(_orig_request)
+    def _request_with_timeout(self, method, url, *args, **kwargs):
+        # *args after url: params, data, headers, cookies, files, auth,
+        # timeout, ... -- only inject if timeout wasn't given positionally
+        if len(args) <= 6 and "timeout" not in kwargs:
+            kwargs["timeout"] = (10, 20)
+        return _orig_request(self, method, url, *args, **kwargs)
+
+    _request_with_timeout._docs_timeout = True
+    requests.Session.request = _request_with_timeout
+
+# Bound intersphinx inventories (they pass timeout=None by default, which
+# the patch above deliberately preserves as an explicit opt-out):
+intersphinx_timeout = 30
