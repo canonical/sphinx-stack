@@ -17,7 +17,6 @@ DOCS_SOURCEDIR   ?= .
 DOCS_BUILDDIR    ?= _build
 DOCS_PDFPACKAGES ?= latexmk fonts-freefont-otf texlive-latex-recommended texlive-latex-extra texlive-fonts-recommended texlive-font-utils texlive-lang-cjk texlive-xetex plantuml xindy tex-gyre dvipng
 DOCS_VOCAB       ?= $(DEV_DIR)/styles/config/vocabularies/Canonical
-VALE_DIR         ?= $(DOCS_VENVDIR)/lib/python*/site-packages/vale
 VALE_CONFIG      ?= $(DEV_DIR)/vale.ini
 PA11Y_CMD        ?= $(DEV_DIR)/node_modules/pa11y/bin/pa11y.js --config $(DEV_DIR)/pa11y.json
 CONFIRM_SUDO     ?= N
@@ -104,7 +103,6 @@ clean-doc:
 
 linkcheck: install
 	. $(DOCS_VENV) ; $(SPHINX_BUILD) -b linkcheck -q "$(DOCS_SOURCEDIR)" "$(DOCS_BUILDDIR)" $(SPHINX_OPTS) || { [ $$? -eq 1 ] && ! grep --color -F "[broken]" "$(DOCS_BUILDDIR)/output.txt"; }
-	exit 0
 
 pa11y: pa11y-install html
 	find $(DOCS_BUILDDIR) -name *.html -print0 | xargs -n 1 -0 $(PA11Y_CMD)
@@ -126,32 +124,51 @@ lint-md: pymarkdownlnt-install
 	exit $$status;
 
 vale-install: install
-	@. $(DOCS_VENV); test -f $(VALE_CONFIG) || python3 $(DEV_DIR)/get_vale_conf.py
+	@if [ -e "$(DOCS_VOCAB)/accept_backup.txt" ]; then \
+		echo "Found $(DOCS_VOCAB)/accept_backup.txt from an interrupted or concurrent Vale run." >&2; \
+		echo "If no other Vale run is active, restore it with:" >&2; \
+		echo "  mv -f $(DOCS_VOCAB)/accept_backup.txt $(DOCS_VOCAB)/accept.txt" >&2; exit 1; \
+	fi
+	@if [ ! -f "$(VALE_CONFIG)" ] || \
+	    [ ! -d "$(DEV_DIR)/styles/Canonical" ] || \
+	    [ ! -d "$(DEV_DIR)/styles/config/dictionaries" ] || \
+	    [ ! -f "$(DOCS_VOCAB)/accept.txt" ]; then \
+		. "$(DOCS_VENV)"; \
+		python3 "$(DEV_DIR)/get_vale_conf.py" || { echo "Failed to fetch the Vale configuration" >&2; exit 1; }; \
+	fi
 	@echo '.Name=="Canonical.400-Enforce-inclusive-terms"' > $(DEV_DIR)/styles/woke.filter
 	@echo '.Level=="error" and .Name!="Canonical.500-Repeated-words" and .Name!="Canonical.000-US-spellcheck"' > $(DEV_DIR)/styles/error.filter
 	@echo '.Name=="Canonical.000-US-spellcheck"' > $(DEV_DIR)/styles/spelling.filter
-	@. $(DOCS_VENV); find $(VALE_DIR)/vale_bin -size 195c -exec vale --version \;
+	@. $(DOCS_VENV); $(DOCS_VENVDIR)/bin/vale --version
+
+# Run Vale with filter $(1) and the custom wordlist added to the accept list.
+# A hard link preserves the original without overwriting an existing backup.
+# The exit trap restores it after lint failures, Ctrl-C, or SIGTERM.
+# Use awk to separate the wordlists even if the first lacks a trailing newline.
+define run_vale
+	@set -e; \
+	. "$(DOCS_VENV)"; \
+	accept="$(DOCS_VOCAB)/accept.txt"; \
+	backup="$(DOCS_VOCAB)/accept_backup.txt"; \
+	trap 'exit 1' HUP INT TERM; \
+	ln "$$accept" "$$backup"; \
+	trap 'mv -f "$$backup" "$$accept" || exit 1' EXIT; \
+	rm "$$accept"; \
+	awk 1 "$$backup" "$(DOCS_SOURCEDIR)/.custom_wordlist.txt" > "$$accept"; \
+	vale --config="$(VALE_CONFIG)" --filter='$(DEV_DIR)/styles/$(1).filter' --glob='*.{md,rst}' $(CHECK_PATH)
+endef
 
 woke: vale-install
-	@cat $(DOCS_VOCAB)/accept.txt > $(DOCS_VOCAB)/accept_backup.txt
-	@cat $(DOCS_SOURCEDIR)/.custom_wordlist.txt >> $(DOCS_VOCAB)/accept.txt
 	@echo "Running Vale acceptable term check against $(CHECK_PATH). To change target set CHECK_PATH= with make command"
-	@. $(DOCS_VENV); vale --config="$(VALE_CONFIG)" --filter='$(DEV_DIR)/styles/woke.filter' --glob='*.{md,rst}' $(CHECK_PATH)
-	@cat $(DOCS_VOCAB)/accept_backup.txt > $(DOCS_VOCAB)/accept.txt && rm $(DOCS_VOCAB)/accept_backup.txt
+	$(call run_vale,woke)
 
 vale: vale-install
-	@cat $(DOCS_VOCAB)/accept.txt > $(DOCS_VOCAB)/accept_backup.txt
-	@cat $(DOCS_SOURCEDIR)/.custom_wordlist.txt >> $(DOCS_VOCAB)/accept.txt
 	@echo "Running Vale against $(CHECK_PATH). To change target set CHECK_PATH= with make command"
-	@. $(DOCS_VENV); vale --config="$(VALE_CONFIG)" --filter='$(DEV_DIR)/styles/error.filter' --glob='*.{md,rst}' $(CHECK_PATH)
-	@cat $(DOCS_VOCAB)/accept_backup.txt > $(DOCS_VOCAB)/accept.txt && rm $(DOCS_VOCAB)/accept_backup.txt
+	$(call run_vale,error)
 
 spelling: vale-install
-	@cat $(DOCS_VOCAB)/accept.txt > $(DOCS_VOCAB)/accept_backup.txt
-	@cat $(DOCS_SOURCEDIR)/.custom_wordlist.txt >> $(DOCS_VOCAB)/accept.txt
 	@echo "Running Vale against $(CHECK_PATH). To change target set CHECK_PATH= with make command"
-	@. $(DOCS_VENV); vale --config="$(VALE_CONFIG)" --filter='$(DEV_DIR)/styles/spelling.filter' --glob='*.{md,rst}' $(CHECK_PATH)
-	@cat $(DOCS_VOCAB)/accept_backup.txt > $(DOCS_VOCAB)/accept.txt && rm $(DOCS_VOCAB)/accept_backup.txt
+	$(call run_vale,spelling)
 
 spellcheck: spelling
 	@echo "Please note that the \`make spellcheck\` command is being deprecated in favor of \`make spelling\`"
@@ -165,7 +182,7 @@ pdf-prep: install
 
 pdf-prep-force:
 	apt-get update
-	apt-get install --no-install-recommends -y $(DOCS_PDFPACKAGES) \
+	apt-get install --no-install-recommends -y $(DOCS_PDFPACKAGES)
 
 pdf: pdf-prep
 	@. $(DOCS_VENV); $(SPHINX_BUILD) -M latexpdf "$(DOCS_SOURCEDIR)" "$(DOCS_BUILDDIR)" $(SPHINX_OPTS)
@@ -178,7 +195,7 @@ pdf: pdf-prep
 	@echo
 
 update: install
-	@. $(DOCS_VENV); _dev/update_sp.py
+	@. $(DOCS_VENV); $(DEV_DIR)/update_sp.py
 
 # Catch-all target: route all unknown targets to Sphinx using the new
 # "make mode" option.  $(O) is meant as a shortcut for $(SPHINX_OPTS).
