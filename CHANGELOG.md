@@ -2,11 +2,13 @@
 
 ## Unreleased
 
-* Fix the Vale accept list not being restored after failed lint runs
+* Prevent failed Sphinx Stack downloads from creating or overwriting staged files
+* Fix the Vale accept list not being restored after failed or interrupted lint runs
 * Fix Vale configuration not being re-fetched when `_dev/styles` is incomplete
 
 ### Changed
 
+* `docs/_dev/update_sp.py` [#660](https://github.com/canonical/sphinx-stack/pull/660)
 * `docs/Makefile` [#664](https://github.com/canonical/sphinx-stack/pull/664)
 
 ## 3.0
