@@ -124,32 +124,51 @@ lint-md: pymarkdownlnt-install
 	exit $$status;
 
 vale-install: install
-	@. $(DOCS_VENV); test -f $(VALE_CONFIG) -a -d $(DOCS_VOCAB) || python3 $(DEV_DIR)/get_vale_conf.py || { echo "Failed to fetch the Vale configuration"; exit 1; }
+	@if [ -e "$(DOCS_VOCAB)/accept_backup.txt" ]; then \
+		echo "Found $(DOCS_VOCAB)/accept_backup.txt from an interrupted or concurrent Vale run." >&2; \
+		echo "If no other Vale run is active, restore it with:" >&2; \
+		echo "  mv -f $(DOCS_VOCAB)/accept_backup.txt $(DOCS_VOCAB)/accept.txt" >&2; exit 1; \
+	fi
+	@if [ ! -f "$(VALE_CONFIG)" ] || \
+	    [ ! -d "$(DEV_DIR)/styles/Canonical" ] || \
+	    [ ! -d "$(DEV_DIR)/styles/config/dictionaries" ] || \
+	    [ ! -f "$(DOCS_VOCAB)/accept.txt" ]; then \
+		. "$(DOCS_VENV)"; \
+		python3 "$(DEV_DIR)/get_vale_conf.py" || { echo "Failed to fetch the Vale configuration" >&2; exit 1; }; \
+	fi
 	@echo '.Name=="Canonical.400-Enforce-inclusive-terms"' > $(DEV_DIR)/styles/woke.filter
 	@echo '.Level=="error" and .Name!="Canonical.500-Repeated-words" and .Name!="Canonical.000-US-spellcheck"' > $(DEV_DIR)/styles/error.filter
 	@echo '.Name=="Canonical.000-US-spellcheck"' > $(DEV_DIR)/styles/spelling.filter
 	@. $(DOCS_VENV); $(DOCS_VENVDIR)/bin/vale --version
 
+# Run Vale with filter $(1) and the custom wordlist added to the accept list.
+# A hard link preserves the original without overwriting an existing backup.
+# The exit trap restores it after lint failures, Ctrl-C, or SIGTERM.
+# Use awk to separate the wordlists even if the first lacks a trailing newline.
+define run_vale
+	@set -e; \
+	. "$(DOCS_VENV)"; \
+	accept="$(DOCS_VOCAB)/accept.txt"; \
+	backup="$(DOCS_VOCAB)/accept_backup.txt"; \
+	trap 'exit 1' HUP INT TERM; \
+	ln "$$accept" "$$backup"; \
+	trap 'mv -f "$$backup" "$$accept" || exit 1' EXIT; \
+	rm "$$accept"; \
+	awk 1 "$$backup" "$(DOCS_SOURCEDIR)/.custom_wordlist.txt" > "$$accept"; \
+	vale --config="$(VALE_CONFIG)" --filter='$(DEV_DIR)/styles/$(1).filter' --glob='*.{md,rst}' $(CHECK_PATH)
+endef
+
 woke: vale-install
-	@cat $(DOCS_VOCAB)/accept.txt > $(DOCS_VOCAB)/accept_backup.txt
-	@cat $(DOCS_SOURCEDIR)/.custom_wordlist.txt >> $(DOCS_VOCAB)/accept.txt
 	@echo "Running Vale acceptable term check against $(CHECK_PATH). To change target set CHECK_PATH= with make command"
-	@. $(DOCS_VENV); vale --config="$(VALE_CONFIG)" --filter='$(DEV_DIR)/styles/woke.filter' --glob='*.{md,rst}' $(CHECK_PATH); status=$$?; \
-	mv -f "$(DOCS_VOCAB)/accept_backup.txt" "$(DOCS_VOCAB)/accept.txt"; exit $$status
+	$(call run_vale,woke)
 
 vale: vale-install
-	@cat $(DOCS_VOCAB)/accept.txt > $(DOCS_VOCAB)/accept_backup.txt
-	@cat $(DOCS_SOURCEDIR)/.custom_wordlist.txt >> $(DOCS_VOCAB)/accept.txt
 	@echo "Running Vale against $(CHECK_PATH). To change target set CHECK_PATH= with make command"
-	@. $(DOCS_VENV); vale --config="$(VALE_CONFIG)" --filter='$(DEV_DIR)/styles/error.filter' --glob='*.{md,rst}' $(CHECK_PATH); status=$$?; \
-	mv -f "$(DOCS_VOCAB)/accept_backup.txt" "$(DOCS_VOCAB)/accept.txt"; exit $$status
+	$(call run_vale,error)
 
 spelling: vale-install
-	@cat $(DOCS_VOCAB)/accept.txt > $(DOCS_VOCAB)/accept_backup.txt
-	@cat $(DOCS_SOURCEDIR)/.custom_wordlist.txt >> $(DOCS_VOCAB)/accept.txt
 	@echo "Running Vale against $(CHECK_PATH). To change target set CHECK_PATH= with make command"
-	@. $(DOCS_VENV); vale --config="$(VALE_CONFIG)" --filter='$(DEV_DIR)/styles/spelling.filter' --glob='*.{md,rst}' $(CHECK_PATH); status=$$?; \
-	mv -f "$(DOCS_VOCAB)/accept_backup.txt" "$(DOCS_VOCAB)/accept.txt"; exit $$status
+	$(call run_vale,spelling)
 
 spellcheck: spelling
 	@echo "Please note that the \`make spellcheck\` command is being deprecated in favor of \`make spelling\`"
