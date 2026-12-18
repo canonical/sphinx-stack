@@ -27,7 +27,7 @@
 
 ### Changed
 
-* `docs/conf.py` [#610](https://github.com/canonical/sphinx-stack/pull/610), [#634](https://github.com/canonical/sphinx-stack/pull/634), [#646](https://github.com/canonical/sphinx-stack/pull/646), [#650](https://github.com/canonical/sphinx-stack/pull/650), [#651](https://github.com/canonical/sphinx-stack/pull/651)
+* `docs/conf.py` [#610](https://github.com/canonical/sphinx-stack/pull/610), [#634](https://github.com/canonical/sphinx-stack/pull/634), [#646](https://github.com/canonical/sphinx-stack/pull/646), [#650](https://github.com/canonical/sphinx-stack/pull/650), [#651](https://github.com/canonical/sphinx-stack/pull/651), [#669](https://github.com/canonical/sphinx-stack/pull/669)
 * `docs/Makefile` [#605](https://github.com/canonical/sphinx-stack/pull/605), [#610](https://github.com/canonical/sphinx-stack/pull/610), [#627](https://github.com/canonical/sphinx-stack/pull/627), [#628](https://github.com/canonical/sphinx-stack/pull/628), [#653](https://github.com/canonical/sphinx-stack/pull/653)
 * `docs/requirements.txt` [#634](https://github.com/canonical/sphinx-stack/pull/634), [#646](https://github.com/canonical/sphinx-stack/pull/646), [#650](https://github.com/canonical/sphinx-stack/pull/650), [#655](https://github.com/canonical/sphinx-stack/pull/655)
 * `docs/_templates/header.html` [#650](https://github.com/canonical/sphinx-stack/pull/650)

@@ -137,8 +137,10 @@ llms_txt_description = textwrap.dedent(
     """
 )
 
-# Generate an 'llms-full.txt' file containing all of the documentation content
-llms_txt_full_build = True
+# Generate an 'llms-full.txt' file containing all of the documentation content.
+# Disabled by default: for larger doc sets, the file becomes cumbersome and of
+# limited use for retrieval. Set to True to opt in.
+llms_txt_full_build = False
 
 # Suppress warnings from upstream markdown builder
 llms_txt_suppress_unknown_node_warnings = True
