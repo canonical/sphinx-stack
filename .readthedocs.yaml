@@ -13,6 +13,10 @@ build:
   jobs:
     post_checkout:
     - git fetch --unshallow || true
+    install:
+    - pip install uv
+    - uv export --directory docs --frozen --no-hashes --no-emit-project --output-file docs/requirements.lock.txt
+    - pip install -r docs/requirements.lock.txt
     # Cancel building pull requests when there aren't changed in the docs directory.
     # If there are no changes (git diff exits with 0) we force the command to return with 183.
     # This is a special exit code on Read the Docs that will cancel the build immediately.
@@ -33,7 +37,3 @@ sphinx:
 formats:
 - pdf
 
-# Optionally declare the Python requirements required to build your docs
-python:
-  install:
-  - requirements: docs/requirements.txt
