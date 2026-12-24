@@ -5,12 +5,14 @@
 * Prevent failed Sphinx Stack downloads from creating or overwriting staged files
 * Build on Read the Docs with Ubuntu 24.04 and Python 3.13
 * Run documentation checks on the `ubuntu-latest` runner
+* Warn when the docs virtual environment's Python is too old for the latest Ulwazi, and add `DOCS_PYTHON` to choose the Python that creates it
 
 ### Changed
 
 * `docs/_dev/update_sp.py` [#660](https://github.com/canonical/sphinx-stack/pull/660)
 * `.readthedocs.yaml` [#667](https://github.com/canonical/sphinx-stack/pull/667)
 * `.github/workflows/automatic-doc-checks.yml` [#668](https://github.com/canonical/sphinx-stack/pull/668)
+* `docs/Makefile` [#675](https://github.com/canonical/sphinx-stack/pull/675)
 
 ## 3.0
 

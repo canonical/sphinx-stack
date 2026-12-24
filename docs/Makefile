@@ -11,6 +11,7 @@ SPHINX_BUILD     ?= $(DOCS_VENVDIR)/bin/sphinx-build
 SPHINX_HOST      ?= 127.0.0.1
 SPHINX_PORT      ?= 8000
 SPHINX_AUTOBUILD_OPTS ?= -D llms_txt_enabled=0
+DOCS_PYTHON      ?= python3
 DOCS_VENVDIR     ?= .venv
 DOCS_VENV        ?= $(DOCS_VENVDIR)/bin/activate
 DOCS_SOURCEDIR   ?= .
@@ -57,7 +58,7 @@ full-help: $(DOCS_VENVDIR)
 # If requirements are updated, venv should be rebuilt and timestamped.
 $(DOCS_VENVDIR):
 	@echo "... setting up virtualenv"
-	python3 -m venv $(DOCS_VENVDIR) || { echo "You must install python3-venv before you can build the documentation."; exit 1; }
+	$(DOCS_PYTHON) -m venv $(DOCS_VENVDIR) || { echo "You must install python3-venv before you can build the documentation."; exit 1; }
 	. $(DOCS_VENV); pip install $(PIPOPTS) --require-virtualenv \
 	    --upgrade -r requirements.txt \
             --log $(DOCS_VENVDIR)/pip_install.log
@@ -76,7 +77,16 @@ pa11y-install:
 pymarkdownlnt-install: install
 	@. $(DOCS_VENV); test -d $(DOCS_VENVDIR)/lib/python*/site-packages/pymarkdown || pip install pymarkdownlnt==0.9.35
 
+# Ulwazi 1.0.3 and later need Python 3.11.5 or later. On an older Python, pip
+# installs an older Ulwazi release without an error.
 install: $(DOCS_VENVDIR)
+	@. $(DOCS_VENV); test ! -d $(DOCS_VENVDIR)/lib/python*/site-packages/ulwazi || \
+		python3 -c 'import sys; sys.exit(sys.version_info < (3, 11, 5))' || { \
+		echo; \
+		echo "WARNING: $(DOCS_VENVDIR) uses $$(python3 --version), so it has Ulwazi $$(python3 -c 'from importlib.metadata import version; print(version("ulwazi"))')."; \
+		echo "Later Ulwazi releases need Python 3.11.5 or later, so this build can differ from Read the Docs."; \
+		echo "To use a newer Python, run: make clean && make install DOCS_PYTHON=python3.13"; \
+		echo; } >&2
 
 run: install
 	. $(DOCS_VENV); $(DOCS_VENVDIR)/bin/sphinx-autobuild -b dirhtml --host $(SPHINX_HOST) --port $(SPHINX_PORT) "$(DOCS_SOURCEDIR)" "$(DOCS_BUILDDIR)" $(SPHINX_OPTS) $(SPHINX_AUTOBUILD_OPTS)
